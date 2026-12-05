@@ -3,7 +3,8 @@ const SHEET_ID = '10FjWE3HUFgYSmGHzKuz6Et-bJT0-pscya214SCsjgJw';
 function doPost(e) {
   let result;
   try {
-    result = account_(JSON.parse(e.postData.contents));
+    const request = JSON.parse(e.postData.contents);
+    result = request.action === "record" ? recordRun_(request) : account_(request);
   } catch (error) {
     result = {ok:false, message:'服務忙碌，請稍後重試。'};
   }
@@ -48,7 +49,7 @@ function account_(request) {
       }
       sheet.getRange(row,4,1,3).setValues([[now,0,'']]);
     }
-    return {ok:true};
+    return {ok:true,ticket:issueTicket_(name)};
   } finally {
     try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
   }

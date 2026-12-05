@@ -1,4 +1,4 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwdEHFgufqfM2wQ5D-qNK9XHLGZRggf-1nvT0dhf8vuvPliLM_iiuov7EzsntTWttd98Q/exec";
+
 const form = document.querySelector("#account");
 const statusLine = document.querySelector("#status");
 form.addEventListener("submit", async event => {
@@ -23,6 +23,7 @@ form.addEventListener("submit", async event => {
     const result = await response.json();
     if (result.ok === true) {
       sessionStorage.setItem("gas-game-player", "user-" + username.toLowerCase());
+      sessionStorage.setItem("ro-run-ticket",result.ticket || "");
       form.reset();
       location.assign("./game.html");
     } else {
