@@ -2,6 +2,7 @@
   const allowed = /^ro-survivors\.(?:(?:characters|account|achievements|pets|profile|cosmetics|difficulty)\.v1|(?:run|stages-seen)\.v1\.[\w-]{1,80})$/;
   const versionKey = name => "ro-cloud-version/" + name;
   const pending = "ro-cloud-pending";
+  const next = "ro-cloud-next";
   const pauseKey = "ro-cloud-conflict";
   async function api(payload) {
     const res = await fetch(SCRIPT_URL,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=UTF-8"},
@@ -26,17 +27,21 @@
   // Login page still has native localStorage. Restore into the account namespace before loading the game.
   async function restore(name,ticket) {
     const storage=window.localStorage, prefix="gas-game/"+name+"/";
-    const old=storage.getItem(prefix+pending);
-    if (old && !storage.getItem(prefix+pauseKey)) {
-      const reply=await api({...JSON.parse(old),action:"saveCloud",ticket});
-      if (reply.ok) storage.removeItem(prefix+pending);
-      else if(reply.code!=="conflict") throw Error("上次存檔尚未同步");
+    // A queued successor belongs to exactly the version following its predecessor.
+    for (const key of [pending,next]) {
+      const old=storage.getItem(prefix+key);
+      if (!old || storage.getItem(prefix+pauseKey)) continue;
+      const item=JSON.parse(old);
+      const reply=await api({...item,action:"saveCloud",ticket});
+      if (reply.ok) storage.removeItem(prefix+key);
+      else if (reply.code==="conflict") break;
+      else throw Error("上次存檔尚未同步");
     }
     const remote=await api({action:"loadCloud",ticket});
     if(!remote.ok) throw Error("無法讀取雲端存檔，請重新登入");
     if (remote.docs) {
       const existing=keys(storage).filter(k=>k.startsWith(prefix)&&allowed.test(k.slice(prefix.length)));
-      if (storage.getItem(prefix+pending) || storage.getItem(prefix+pauseKey)) {
+      if (storage.getItem(prefix+pending) || storage.getItem(prefix+next) || storage.getItem(prefix+pauseKey)) {
         storage.setItem(prefix+"ro-cloud-recovery",JSON.stringify(Object.fromEntries(existing.map(k=>[k.slice(prefix.length),storage.getItem(k)]))));
       }
       for(const [k,v] of Object.entries(remote.docs)) {
@@ -47,13 +52,14 @@
       for(const k of existing) if(!(k.slice(prefix.length) in remote.docs)) storage.removeItem(k);
     }
     storage.removeItem(prefix+pending);
+    storage.removeItem(prefix+next);
     storage.removeItem(prefix+pauseKey);
     sessionStorage.setItem(versionKey(name),String(remote.version));
   }
   function install() {
     const storage=window.localStorage;
     const name=sessionStorage.getItem("gas-game-player") || "guest";
-    let dirty=null, running=false, ticket=sessionStorage.getItem("ro-run-ticket");
+    let running=false, ticket=sessionStorage.getItem("ro-run-ticket");
     if(name==="guest") ticket=null;
     async function getTicket() {
       if (name!=="guest" || (ticket && Number(ticket.split(".")[1])>Date.now())) return ticket;
@@ -70,7 +76,7 @@
       if(running || !navigator.onLine || storage.getItem(pauseKey)) return;
       running=true;
       try {
-        while(storage.getItem(pending) || dirty) {
+        while(storage.getItem(pending) || storage.getItem(next)) {
           const auth=await getTicket();
           if(!auth) {notice("請重新登入後啟用雲端存檔。");return;}
           let ver=sessionStorage.getItem(versionKey(name));
@@ -82,7 +88,10 @@
           }
           let item=JSON.parse(storage.getItem(pending)||"null");
           if(!item) {
-            item={...dirty,version:Number(ver)};storage.setItem(pending,JSON.stringify(item));dirty=null;
+            item=JSON.parse(storage.getItem(next));
+            if (item.version===null) item.version=Number(ver);
+            storage.setItem(pending,JSON.stringify(item));
+            storage.removeItem(next);
           }
           const reply=await api({...item,action:"saveCloud",ticket:auth});
           if(!reply.ok) {
@@ -104,7 +113,10 @@
         const snapshot={id:crypto.randomUUID(),reason,docs};
         const ver=sessionStorage.getItem(versionKey(name));
         if(!storage.getItem(pending)&&ver!==null) storage.setItem(pending,JSON.stringify({...snapshot,version:Number(ver)}));
-        else dirty=snapshot;
+        else {
+          const previous=JSON.parse(storage.getItem(pending)||"null");
+          storage.setItem(next,JSON.stringify({...snapshot,version:previous ? previous.version+1 : ver===null ? null : Number(ver)}));
+        }
         void flush();
       } catch {notice("本機存檔空間或讀取發生問題，請保留此頁面。");}
     }
