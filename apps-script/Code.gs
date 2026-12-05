@@ -53,3 +53,8 @@ function account_(request) {
     try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
   }
 }
+
+function authorizeSheet() {
+  const book = SpreadsheetApp.openById(SHEET_ID);
+  console.log(book.getName());
+}
