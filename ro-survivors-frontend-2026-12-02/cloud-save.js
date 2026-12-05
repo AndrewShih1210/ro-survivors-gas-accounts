@@ -25,7 +25,65 @@
     box.textContent=message;
   }
   // Login page still has native localStorage. Restore into the account namespace before loading the game.
-  async function restore(name,ticket) {
+  const guestPrefix="gas-game/guest/";
+  const claimedKey="ro-guest-transfer:owner";
+  const transferKey="ro-guest-transfer:pending";
+  function snapshot(prefix) {
+    return Object.fromEntries(keys(localStorage)
+      .filter(key=>key.startsWith(prefix) && allowed.test(key.slice(prefix.length)))
+      .map(key=>[key.slice(prefix.length),localStorage.getItem(key)]));
+  }
+  function characters(docs) {
+    return JSON.parse(docs?.["ro-survivors.characters.v1"] || "[]");
+  }
+  function describeGuest() {
+    if(localStorage.getItem(claimedKey)) return "";
+    return characters(snapshot(guestPrefix)).map(c=>String(c.name || c.job || "訪客角色")+" Lv."+String(c.level ?? 1)).join("、");
+  }
+  function canonical(value) {
+    if(Array.isArray(value)) return value.map(canonical);
+    if(value && typeof value==="object") return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));
+    return value;
+  }
+  function equivalent(a,b) {
+    if(!a || !b) return false;
+    const normalize=docs=>JSON.stringify(canonical(Object.fromEntries(Object.entries(docs).map(([k,v])=>[k,JSON.parse(v)]))));
+    return normalize(a)===normalize(b);
+  }
+  async function transferGuest(name,ticket,remote) {
+    const storage=window.localStorage;
+    if(storage.getItem(claimedKey)) return remote;
+    let job=JSON.parse(storage.getItem(transferKey)||"null");
+    if(job && job.name!==name) throw Error("這份訪客存檔已有移轉作業，請使用原先選擇的正式帳號登入。");
+    if(!job) {
+      const docs=snapshot(guestPrefix);
+      if(!characters(docs).length) return remote;
+      const existing=snapshot("gas-game/"+name+"/");
+      if((remote.version || Object.keys(existing).length) && !equivalent(docs,remote.docs)) {
+        if(!window.confirm("帳號 "+name.slice(5)+" 已有進度。確定改用此瀏覽器的訪客角色與背包？原帳號存檔會備份在此瀏覽器。按取消可照常使用原帳號。")) return remote;
+        storage.setItem("gas-game/"+name+"/ro-before-guest-transfer",JSON.stringify({cloud:remote.docs,local:existing}));
+      }
+      job={name,id:crypto.randomUUID(),version:remote.version,docs};
+      storage.setItem(transferKey,JSON.stringify(job));
+    }
+    if(!equivalent(job.docs,remote.docs)) {
+      const result=await api({action:"saveCloud",ticket,id:job.id,version:job.version,reason:"guestTransfer",docs:job.docs});
+      if(!result.ok) {
+        if(result.code==="conflict") {
+          storage.removeItem(transferKey);
+          throw Error("帳號在另一台裝置有新進度。請重新登入，確認要使用的存檔。");
+        }
+        throw Error("訪客存檔尚未上傳成功。請使用同一帳號登入重試。");
+      }
+      remote=await api({action:"loadCloud",ticket});
+      if(!remote.ok || !equivalent(job.docs,remote.docs)) throw Error("雲端存檔尚未核對成功。請以同一帳號重新登入。");
+    }
+    storage.setItem(claimedKey,name);
+    storage.removeItem(transferKey);
+    return remote;
+  }
+
+  async function restore(name,ticket,claim=false) {
     const storage=window.localStorage, prefix="gas-game/"+name+"/";
     // A queued successor belongs to exactly the version following its predecessor.
     for (const key of [pending,next]) {
@@ -37,8 +95,12 @@
       else if (reply.code==="conflict") break;
       else throw Error("上次存檔尚未同步");
     }
-    const remote=await api({action:"loadCloud",ticket});
+    let remote=await api({action:"loadCloud",ticket});
     if(!remote.ok) throw Error("無法讀取雲端存檔，請重新登入");
+    if(claim) {
+      const apply=()=>transferGuest(name,ticket,remote);
+      remote=navigator.locks ? await navigator.locks.request("ro-guest-transfer",apply) : await apply();
+    }
     if (remote.docs) {
       const existing=keys(storage).filter(k=>k.startsWith(prefix)&&allowed.test(k.slice(prefix.length)));
       if (storage.getItem(prefix+pending) || storage.getItem(prefix+next) || storage.getItem(prefix+pauseKey)) {
@@ -126,5 +188,5 @@
     window.roSaveAfterBattle=()=>queueMicrotask(()=>capture("end"));
     void flush();
   }
-  window.roCloud={restore,install};
+  window.roCloud={restore,install,describeGuest};
 })();

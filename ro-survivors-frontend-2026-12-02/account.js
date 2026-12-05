@@ -1,6 +1,12 @@
 
 const form = document.querySelector("#account");
 const statusLine = document.querySelector("#status");
+const claimGuest=document.querySelector("#claim-guest");
+const guestSummary=window.roCloud.describeGuest();
+if(guestSummary) {
+  document.querySelector("#guest-transfer").hidden=false;
+  document.querySelector("#guest-summary").textContent=guestSummary;
+}
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const action = event.submitter?.value || "login";
@@ -23,7 +29,7 @@ form.addEventListener("submit", async event => {
     const result = await response.json();
     if (result.ok === true) {
       statusLine.textContent = "正在載入雲端存檔…";
-      await window.roCloud.restore("user-"+username.toLowerCase(),result.ticket);
+      await window.roCloud.restore("user-"+username.toLowerCase(),result.ticket,claimGuest.checked);
       sessionStorage.setItem("gas-game-player", "user-" + username.toLowerCase());
       sessionStorage.setItem("ro-run-ticket",result.ticket || "");
       form.reset();
@@ -31,8 +37,8 @@ form.addEventListener("submit", async event => {
     } else {
       statusLine.textContent = result.message || "請重試。";
     }
-  } catch {
-    statusLine.textContent = "帳號服務無法連線。請稍後重試，或使用訪客遊玩。";
+  } catch (error) {
+    statusLine.textContent = (error.message || "連線中斷")+"。如已建立帳號，請改按登入重試。";
   } finally {
     buttons.forEach(button => button.disabled = false);
   }
