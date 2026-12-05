@@ -1,4 +1,5 @@
-const SHEET_ID = '10FjWE3HUFgYSmGHzKuz6Et-bJT0-pscya214SCsjgJw';
+// Configure RO_SHEET_ID in the project's Script Properties before deploying.
+const SHEET_ID = PropertiesService.getScriptProperties().getProperty('RO_SHEET_ID');
 
 function doPost(e) {
   let result;
