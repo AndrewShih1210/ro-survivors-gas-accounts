@@ -53,3 +53,12 @@ function recordRun_(r) {
     return {ok:true};
   } finally {lock.releaseLock();}
 }
+
+function guestSession_(request) {
+  if (!/^[a-f0-9]{64}$/.test(String(request.device || ''))) return {ok:false};
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,request.device);
+  const guest = 'guest:' + digest.slice(0,12).map(b=>(b & 255).toString(16).padStart(2,'0')).join('');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {return {ok:true,ticket:issueTicket_(guest)};} finally {lock.releaseLock();}
+}

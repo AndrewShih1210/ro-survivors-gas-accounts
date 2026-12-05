@@ -1,7 +1,7 @@
 (() => {
   const player = sessionStorage.getItem("gas-game-player");
-  const ticket = sessionStorage.getItem("ro-run-ticket");
-  if (!player || !ticket || !ticket.startsWith(player.slice(5) + ".")) return;
+  let ticket = player ? sessionStorage.getItem("ro-run-ticket") : "";
+  if (player && (!ticket || !ticket.startsWith(player.slice(5) + "."))) return;
   const queue = window.localStorage;
   const prefix = "ro-pending:";
   let active, sending = false;
@@ -10,6 +10,19 @@
     sending = true;
     try {
       const keys = Array.from({length:queue.length}, (_,i)=>queue.key(i)).filter(k=>k?.startsWith(prefix));
+      if (!keys.length) return;
+      if (!player && (!ticket || Number(ticket.split(".")[1]) <= Date.now())) {
+        let device = queue.getItem("ro-guest-device");
+        if (!device) {
+          device = Array.from(crypto.getRandomValues(new Uint8Array(32)), b=>b.toString(16).padStart(2,"0")).join("");
+          queue.setItem("ro-guest-device",device);
+        }
+        const response = await fetch(SCRIPT_URL,{method:"POST",credentials:"omit",
+          headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({action:"guest",device})});
+        const session = await response.json();
+        if (!session.ok || !session.ticket) return;
+        ticket = session.ticket;
+      }
       for (const key of keys) {
         const record = JSON.parse(queue.getItem(key));
         if (!record) continue;

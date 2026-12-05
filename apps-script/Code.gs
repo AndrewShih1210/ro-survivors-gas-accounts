@@ -4,7 +4,9 @@ function doPost(e) {
   let result;
   try {
     const request = JSON.parse(e.postData.contents);
-    result = request.action === "record" ? recordRun_(request) : account_(request);
+    if (request.action === "guest") result = guestSession_(request);
+    else if (request.action === "record") result = recordRun_(request);
+    else result = account_(request);
   } catch (error) {
     result = {ok:false, message:'服務忙碌，請稍後重試。'};
   }
