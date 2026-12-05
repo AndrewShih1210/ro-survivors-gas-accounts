@@ -22,6 +22,7 @@ form.addEventListener("submit", async event => {
     if (!response.ok) throw new Error();
     const result = await response.json();
     if (result.ok === true) {
+      sessionStorage.setItem("gas-game-player", "user-" + username.toLowerCase());
       form.reset();
       location.assign("./game.html");
     } else {
@@ -33,3 +34,5 @@ form.addEventListener("submit", async event => {
     buttons.forEach(button => button.disabled = false);
   }
 });
+
+document.querySelector("a").addEventListener("click", () => sessionStorage.removeItem("gas-game-player"));
