@@ -4,7 +4,8 @@ function doPost(e) {
   let result;
   try {
     const request = JSON.parse(e.postData.contents);
-    if (request.action === "guest") result = guestSession_(request);
+    if (["loadCloud","saveCloud"].includes(request.action)) result = cloudRequest_(request);
+    else if (request.action === "guest") result = guestSession_(request);
     else if (request.action === "record") result = recordRun_(request);
     else result = account_(request);
   } catch (error) {

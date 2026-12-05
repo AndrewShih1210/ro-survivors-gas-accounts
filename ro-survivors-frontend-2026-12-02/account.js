@@ -22,6 +22,8 @@ form.addEventListener("submit", async event => {
     if (!response.ok) throw new Error();
     const result = await response.json();
     if (result.ok === true) {
+      statusLine.textContent = "正在載入雲端存檔…";
+      await window.roCloud.restore("user-"+username.toLowerCase(),result.ticket);
       sessionStorage.setItem("gas-game-player", "user-" + username.toLowerCase());
       sessionStorage.setItem("ro-run-ticket",result.ticket || "");
       form.reset();

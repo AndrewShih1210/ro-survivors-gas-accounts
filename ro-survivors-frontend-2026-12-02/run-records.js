@@ -51,6 +51,7 @@
     finish(result) {
       if (!active) return;
       clearInterval(active.timer);
+      window.roSaveAfterBattle?.();
       try {save("end",result);} finally {active = null;}
     }
   };
