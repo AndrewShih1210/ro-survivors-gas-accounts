@@ -66,6 +66,7 @@ function cloudRequest_(r) {
   lock.waitLock(25000);
   try {
     const book=SpreadsheetApp.openById(SHEET_ID);
+    if (!book.getSheetByName('存檔索引')) initializeCloud();
     const index=book.getSheetByName('存檔索引');
     const row=playerRows_(index,player)[0];
     const head=row ? index.getRange(row,1,1,4).getValues()[0] : [player,0,1,''];
@@ -80,9 +81,16 @@ function cloudRequest_(r) {
       if (writing) {
         const payload=JSON.stringify(parts[i]);
         const values=[];
-        for(let j=0;j<payload.length;j+=30000) values.push([player,target,values.length,'json:'+payload.slice(j,j+30000)]);
+        for(let j=0;j<payload.length;) {
+          let end=Math.min(j+30000,payload.length);
+          if (end<payload.length && /[\uD800-\uDBFF]/.test(payload[end-1])) end--;
+          values.push([player,target,values.length,'json:'+payload.slice(j,end)]);
+          j=end;
+        }
         for(const n of found.sort((a,b)=>b-a)) sheet.deleteRow(n);
-        sheet.getRange(sheet.getLastRow()+1,1,values.length,4).setValues(values);
+        const start=sheet.getLastRow()+1;
+        sheet.getRange(start,1,values.length,1).setNumberFormat("@");
+        sheet.getRange(start,1,values.length,4).setValues(values);
       } else {
         const pieces=found.map(n=>sheet.getRange(n,3,1,2).getValues()[0]).sort((a,b)=>a[0]-b[0]);
         parts.push(JSON.parse(pieces.map(p=>p[1].slice(5)).join('')));
@@ -90,7 +98,9 @@ function cloudRequest_(r) {
     }
     if (!writing) return {ok:true,version,docs:joinSave_(parts)};
     SpreadsheetApp.flush();
-    index.getRange(row || index.getLastRow()+1,1,1,6).setValues([[player,version+1,target,r.id,new Date(),r.reason==='end'?'結算':'定期']]);
+    const idx=row || index.getLastRow()+1;
+    index.getRange(idx,1).setNumberFormat("@");
+    index.getRange(idx,1,1,6).setValues([[player,version+1,target,r.id,new Date(),r.reason==='end'?'結算':'定期']]);
     SpreadsheetApp.flush();
     return {ok:true,version:version+1};
   } finally {lock.releaseLock();}
