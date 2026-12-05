@@ -97,6 +97,24 @@
     }
     let remote=await api({action:"loadCloud",ticket});
     if(!remote.ok) throw Error("無法讀取雲端存檔，請重新登入");
+    // The standalone game also labels its play mode "guest" inside an authenticated namespace.
+    // Only consider that namespace after the corresponding player successfully authenticates.
+    const verifiedKey=prefix+"ro-cloud-local-verified";
+    if(!claim && !storage.getItem(verifiedKey)) {
+      const own=snapshot(prefix);
+      const localCharacters=characters(own);
+      const conflict=storage.getItem(prefix+pauseKey) || storage.getItem(prefix+pending) || storage.getItem(prefix+next);
+      if(localCharacters.length && !equivalent(own,remote.docs) && !conflict) {
+        const useLocal=!remote.version || window.confirm("此帳號在本機有角色「"+localCharacters.map(c=>c.name).join("、")+"」，與雲端存檔不同。確定保留本機角色、裝備與背包？按取消會使用雲端進度。");
+        storage.setItem(prefix+"ro-before-local-transfer",JSON.stringify({local:own,cloud:remote.docs}));
+        if(useLocal) {
+          const saved=await api({action:"saveCloud",ticket,id:crypto.randomUUID(),version:remote.version,reason:"localTransfer",docs:own});
+          if(!saved.ok) throw Error("本機角色尚未同步成功，請重新登入");
+          remote=await api({action:"loadCloud",ticket});
+          if(!remote.ok || !equivalent(own,remote.docs)) throw Error("雲端存檔尚未核對成功，請重新登入");
+        }
+      }
+    }
     if(claim) {
       const apply=()=>transferGuest(name,ticket,remote);
       remote=navigator.locks ? await navigator.locks.request("ro-guest-transfer",apply) : await apply();
@@ -116,6 +134,7 @@
     storage.removeItem(prefix+pending);
     storage.removeItem(prefix+next);
     storage.removeItem(prefix+pauseKey);
+    storage.setItem(verifiedKey,"1");
     sessionStorage.setItem(versionKey(name),String(remote.version));
   }
   function install() {
