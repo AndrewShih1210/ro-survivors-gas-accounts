@@ -1,4 +1,4 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyUgnmLhDPet2Rj5oMXGgQ8DF-eOy7Va9lmqAWN0MaFb_2A7oESF1WDwwBbxzmAvMka/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwdEHFgufqfM2wQ5D-qNK9XHLGZRggf-1nvT0dhf8vuvPliLM_iiuov7EzsntTWttd98Q/exec";
 const form = document.querySelector("#account");
 const statusLine = document.querySelector("#status");
 form.addEventListener("submit", async event => {
