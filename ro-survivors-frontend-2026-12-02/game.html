@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en" translate="no" data-game-mode="standalone">
-  <head><script src="./player-storage.js"></script><script src="./account-config.js"></script><script src="./cloud-save.js"></script><script>window.roCloud.install()</script><script src="./run-records.js"></script>
+  <head><script src="./player-storage.js"></script><script src="./account-config.js"></script><script src="./cloud-save.js"></script><script>window.roCloud.install();
+    document.addEventListener("click", event => {
+      const tab = event.target.closest?.("[data-sp-tab]");
+      if (!tab || !["login","register"].includes(tab.dataset.spTab)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      location.assign("./index.html#" + tab.dataset.spTab);
+    }, true);</script><script src="./run-records.js"></script>
     <meta charset="UTF-8" />
     <!-- el juego trae su propio inglés: el traductor del navegador rompía textos («+1 VIT» salía como «+1 years») -->
     <meta name="google" content="notranslate" />
