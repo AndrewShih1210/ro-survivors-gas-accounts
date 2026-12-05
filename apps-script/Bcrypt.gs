@@ -393,7 +393,7 @@
         ? typeof setImmediate === "function"
           ? setImmediate
           : process.nextTick
-        : setTimeout;
+        : function () { throw new Error("Use synchronous bcrypt in Apps Script"); };
 
     /** Calculates the byte length of a string encoded as UTF8. */
     function utf8Length(string) {
