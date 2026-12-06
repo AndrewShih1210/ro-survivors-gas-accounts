@@ -297,7 +297,7 @@ const loadIcons = async () => {
      const texture=await Qs.load(Ys+item.icon);texture.source.scaleMode='nearest';this.itemTextures.set(Number(id),texture);c();
    })]);return;
  }
- const [atlas,frames]=await Promise.all([Qs.load(Ys+'startup-atlas.png'),fetch(Ys+'startup-atlas.json').then(response=>response.json())]);
+ const [atlas,frames]=await Promise.all([Qs.load('data:image/png;base64,'+atlasAssets['assets/startup-atlas.png']),fetch(Ys+'startup-atlas.json').then(response=>response.json())]);
  atlas.source.scaleMode='nearest';
  const texture = name => new Ra({source:atlas.source,frame:new co(...frames[name])});
  for(const [id,name] of Object.entries(o.icons)){this.iconTextures.set(id,texture(name));c();}
