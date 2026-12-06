@@ -399,7 +399,7 @@ function sitesCapsuleDraw(pool,account){
  let roll=Math.random()*pool.groups.reduce((n,g)=>n+g.weight,0);
  const group=pool.groups.find(g=>(roll-=g.weight)<0)||pool.groups.at(-1),id=pick(group.ids);let uid;
  if(group.store==="inventory"){
- const quality=group.tier>=4?group.tier-1:Ae[id].rare?2:1,item=Lh(id,ig(id,quality)),tier=group.tier||En(item);
+ const quality=Ae[id].rare?2:1,item=Lh(id,ig(id,quality)),tier=En(item);
  Object.assign(item,{quality,tier,ilvl:fI(item),affixes:Sh(quality,tier,id),isNew:true});
  account.inventory.push(item);uid=item.uid
  }else{
@@ -420,15 +420,12 @@ function sitesCapsuleFilters(base,slot="",tier=""){
  const part=id=>gear?record(id).slot:record(id).compound;
  const names={weapon:"武器",shield:"盾牌",head_top:"頭上",head_mid:"頭中",head_low:"頭下",headgear:"頭部",armor:"鎧甲",garment:"披肩",shoes:"鞋子",acc:"飾品",accessory:"飾品"};
  const choices=(items,value,label)=>'<option value="">不限</option>'+items.map(key=>'<option value="'+key+'"'+(String(key)===value?' selected':'')+'>'+ot(label(key))+'</option>').join("");
- const html='<label>部位 <select id="sites-pool-slot">'+choices([...new Set(group.ids.map(part))],slot,k=>names[k]||k)+'</select></label> <label>階級 <select id="sites-pool-tier">'+choices([1,2,3,4,5],tier,k=>"T"+k)+'</select></label><p id="sites-pool-quote"></p>';
+ const html='<label>部位 <select id="sites-pool-slot">'+choices([...new Set(group.ids.map(part))],slot,k=>names[k]||k)+'</select></label> <label>階級 <select id="sites-pool-tier">'+choices([1,2,3],tier,k=>"T"+k)+'</select></label><p id="sites-pool-quote"></p>';
  function quote(){
  const ids=group.ids.filter(id=>!slot||part(id)===slot),groups=[];
  function add(title,entries,weight,level){if(entries.length)groups.push({...group,title,ids:entries,weight,tier:level})}
  if(!gear)add("卡片",ids.filter(id=>!tier||Zt[id].tier===Number(tier)),1,0);
- else{
- if(!tier||Number(tier)<=3)add("原生階級裝備",ids.filter(id=>!tier||En({itemId:id})===Number(tier)),87,0);
- for(const level of [4,5])if(!tier||Number(tier)===level)add("T"+level+" 裝備",ids,level===4?10:3,level)
- }
+ else add("裝備",ids.filter(id=>!tier||En({itemId:id})===Number(tier)),1,0);
  const cost=base.cost*(1+Number(!!slot)+Number(!!tier));
  return {...base,title:[base.title,names[slot],tier&&"T"+tier].filter(Boolean).join("・"),cost,groups,back:()=>sitesCapsuleFilters(base,slot,tier)}
  }
