@@ -5838,7 +5838,7 @@ for(const [key,[tag,description]] of Object.entries(sitesNinjaTraining)){
  const id=key.toLowerCase(),name=sitesNinjaData.records[key].name,base=we.kunai;
  sitesNinjaNative[key]=id;sitesActiveLabels[id]=tag;
  we[id]={...base,name,icon:id,weapons:undefined,needsShield:false,desc:()=>description,create:()=>{
- const w=base.create();w.id=id;w.timer=0;w.effects=[];w.upgradeAspects=()=>["cd","reach"];
+ const w=base.create();w.id=id;w.timer=0;w.waiting=false;w.cdFraction=()=>w.cdTotal>0?Math.min(1,w.timer/w.cdTotal):0;w.effects=[];w.upgradeAspects=()=>["cd","reach"];
  w.update=(dt,b)=>{w.timer=Math.max(0,w.timer-dt);if(w.timer||b.player.dead)return;
  const p=b.player,range=(key==="NJ_SHADOWJUMP"?220:110)*(1+w.up.reach);
  const targets=(key==="KG_KAGEHUMI"?b.enemies.filter(e=>Math.hypot(e.x-p.x,e.y-p.y)<=range):Array.from(b.enemiesInRadius(p.x,p.y,range))).filter(e=>!e.dead&&!e.removed&&(key==="KG_KAGEHUMI"||!(e.hiddenUntil>b.time)));
