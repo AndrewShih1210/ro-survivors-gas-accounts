@@ -399,7 +399,7 @@ function sitesCapsuleDraw(pool,account){
  let roll=Math.random()*pool.groups.reduce((n,g)=>n+g.weight,0);
  const group=pool.groups.find(g=>(roll-=g.weight)<0)||pool.groups.at(-1),id=pick(group.ids);let uid;
  if(group.store==="inventory"){
- const quality=Ae[id].rare?2:1,item=Lh(id,ig(id,quality)),tier=En(item);
+ const quality=group.quality??(Ae[id].rare?2:1),item=Lh(id,ig(id,quality)),tier=En(item);
  Object.assign(item,{quality,tier,ilvl:fI(item),affixes:Sh(quality,tier,id),isNew:true});
  account.inventory.push(item);uid=item.uid
  }else{
@@ -415,25 +415,27 @@ function sitesCapsuleMenu(){
  qe("卡普拉轉蛋員","<p>持有卡普拉點數 <b>"+Pt().kafra+"</b></p><p>選擇轉蛋機可查看獎池與機率。</p>",
  [...Object.values(sitesCapsulePools).map(pool=>({label:pool.title+" · "+pool.cost+"點",run:()=>sitesCapsuleFilters(pool)})),{label:"離開"}])
 }
-function sitesCapsuleFilters(base,slot="",tier=""){
+function sitesCapsuleFilters(base,slot="",tier="",category=""){
  const gear=base===sitesCapsulePools.items,group=base.groups[0],record=id=>gear?Ae[id]:Zt[id];
  const part=id=>gear?record(id).slot:record(id).compound;
  const names={weapon:"武器",shield:"盾牌",head_top:"頭上",head_mid:"頭中",head_low:"頭下",headgear:"頭部",armor:"鎧甲",garment:"披肩",shoes:"鞋子",acc:"飾品",accessory:"飾品"};
  const choices=(items,value,label)=>'<option value="">不限</option>'+items.map(key=>'<option value="'+key+'"'+(String(key)===value?' selected':'')+'>'+ot(label(key))+'</option>').join("");
- const html='<label>部位 <select id="sites-pool-slot">'+choices([...new Set(group.ids.map(part))],slot,k=>names[k]||k)+'</select></label> <label>階級 <select id="sites-pool-tier">'+choices([1,2,3],tier,k=>"T"+k)+'</select></label><p id="sites-pool-quote"></p>';
+ const categories=gear?{"3":"史詩","4":"傳說","5":"聖物"}:{normal:"一般",mini:"BOSS",mvp:"MVP"};
+ const html='<label>部位 <select id="sites-pool-slot">'+choices([...new Set(group.ids.map(part))],slot,k=>names[k]||k)+'</select></label> <label>階級 <select id="sites-pool-tier">'+choices([1,2,3],tier,k=>"T"+k)+'</select></label> <label>'+(gear?"品質":"卡片類別")+' <select id="sites-pool-category">'+choices(Object.keys(categories),category,k=>categories[k])+'</select></label><p id="sites-pool-quote"></p>';
  function quote(){
- const ids=group.ids.filter(id=>!slot||part(id)===slot),groups=[];
- function add(title,entries,weight,level){if(entries.length)groups.push({...group,title,ids:entries,weight,tier:level})}
+ const ids=group.ids.filter(id=>(!slot||part(id)===slot)&&(!category||(gear?(category!=="5"||En({itemId:id})===3):((zU(id)||"normal")===category)))),groups=[];
+ function add(title,entries,weight,level){if(entries.length)groups.push({...group,title,ids:entries,weight,quality:gear&&category?Number(category):undefined,tier:level})}
  if(!gear)add("卡片",ids.filter(id=>!tier||Zt[id].tier===Number(tier)),1,0);
  else add("裝備",ids.filter(id=>!tier||En({itemId:id})===Number(tier)),1,0);
- const cost=base.cost*(1+Number(!!slot)+Number(!!tier));
- return {...base,title:[base.title,names[slot],tier&&"T"+tier].filter(Boolean).join("・"),cost,groups,back:()=>sitesCapsuleFilters(base,slot,tier)}
+ const cost=base.cost*(1+Number(!!slot)+Number(!!tier)+Number(!!category));
+ return {...base,title:[base.title,names[slot],tier&&"T"+tier,categories[category]].filter(Boolean).join("・"),cost,groups,back:()=>sitesCapsuleFilters(base,slot,tier,category)}
  }
  qe(base.title,html,[{label:"返回",run:sitesCapsuleMenu},{label:"查看獎池",primary:true,run:()=>{const p=quote();if(p.groups.length)sitesCapsulePool(p)}}]);
  const slotEl=document.getElementById("sites-pool-slot"),tierEl=document.getElementById("sites-pool-tier");
- function update(){slot=slotEl.value;tier=tierEl.value;const p=quote();document.querySelector("#npc-options button:last-child").disabled=!p.groups.length;
+ const categoryEl=document.getElementById("sites-pool-category");
+ function update(){slot=slotEl.value;tier=tierEl.value;category=categoryEl.value;const p=quote();document.querySelector("#npc-options button:last-child").disabled=!p.groups.length;
  document.getElementById("sites-pool-quote").textContent=p.groups.length?"單抽 "+p.cost+" 點，十連抽 "+(10*p.cost)+" 點。":"此組條件沒有獎品，請調整條件。"}
- slotEl.onchange=tierEl.onchange=update;update()
+ slotEl.onchange=tierEl.onchange=categoryEl.onchange=update;update()
 }
 function sitesCapsulePool(pool){
  const balance=Pt().kafra;
