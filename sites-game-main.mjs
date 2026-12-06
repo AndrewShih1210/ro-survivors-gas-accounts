@@ -390,15 +390,16 @@ function sitesArenaClaim(){
 function sitesArenaReceipt(){return '<img class="cardimg" src="'+Ca(94147)+'" alt=""> 巴風特卡片【獎品】 × 1'}
 function sitesArenaTalk(){const granted=sitesArenaClaim();qe("MS008",'<p>'+sitesArenaReceipt()+'</p><p>'+(granted?"已依通關紀錄補發至卡冊。":"此帳號已完成挑戰並領取獎勵。")+'</p>',[{label:"確定",primary:true}])}
 let wf=!1;const dT=()=>wf;function uT(a){wf=a}async function CB(a,e){return(await an({op:"sell",uids:a,cards:e})).gained}async function TB(a,e){await an({op:"buy",ore:a,count:e})}async function AB(a,e){await an({op:"buyWeapon",id:a,char:e})}async function LB(a){return(await an({op:"towerReset",char:a})).progress}async function jB(a){return(await an({op:"refine",uid:a})).ok}const Cg=()=>d("No se ha podido hacer: vuelve a abrir el Joyero e inténtalo de nuevo.");const sitesCapsulePools={
- cards:{title:"卡片轉蛋",cost:500,groups:[{title:"卡片",store:"cards",ids:Object.keys(Zt).map(Number),name:jt,image:Ca}]},
+ cards:{title:"卡片轉蛋",cost:250,groups:[{title:"卡片",store:"cards",ids:Object.keys(Zt).map(Number),name:jt,image:Ca}]},
  items:{title:"裝備轉蛋",cost:250,groups:[
  {title:"裝備",store:"inventory",ids:Object.values(Ae).filter(gear=>gear.slot&&!gear.starter).map(gear=>gear.id),name:kt,image:Ee}]}
 };
 function sitesCapsuleDraw(pool,account){
  const pick=list=>list[Math.floor(Math.random()*list.length)];
- const group=pick(pool.groups),id=pick(group.ids);let uid;
+ let roll=Math.random()*pool.groups.reduce((n,g)=>n+g.weight,0);
+ const group=pool.groups.find(g=>(roll-=g.weight)<0)||pool.groups.at(-1),id=pick(group.ids);let uid;
  if(group.store==="inventory"){
- const quality=Ae[id].rare?2:1,item=Lh(id,ig(id,quality)),tier=En(item);
+ const quality=group.tier>=4?group.tier-1:Ae[id].rare?2:1,item=Lh(id,ig(id,quality)),tier=group.tier||En(item);
  Object.assign(item,{quality,tier,ilvl:fI(item),affixes:Sh(quality,tier,id),isNew:true});
  account.inventory.push(item);uid=item.uid
  }else{
@@ -412,27 +413,36 @@ function sitesCapsuleDraw(pool,account){
 }
 function sitesCapsuleMenu(){
  qe("卡普拉轉蛋員","<p>持有卡普拉點數 <b>"+Pt().kafra+"</b></p><p>選擇轉蛋機可查看獎池與機率。</p>",
- [...Object.values(sitesCapsulePools).map(pool=>({label:pool.title+" · "+pool.cost+"點",run:()=>pool===sitesCapsulePools.items?sitesEquipSlot():sitesCapsulePool(pool)})),{label:"離開"}])
+ [...Object.values(sitesCapsulePools).map(pool=>({label:pool.title+" · "+pool.cost+"點",run:()=>sitesCapsuleFilters(pool)})),{label:"離開"}])
 }
-function sitesEquipSlot(){
- const pool=sitesCapsulePools.items,gear=pool.groups[0];
- const names={weapon:"武器",shield:"盾牌",head_top:"頭上",head_mid:"頭中",head_low:"頭下",armor:"鎧甲",garment:"披肩",shoes:"鞋子",acc:"飾品"};
- const slots=[...new Set(gear.ids.map(id=>Ae[id].slot))];
- const options=slots.map(slot=>'<option value="'+ot(slot)+'">'+ot(names[slot]||slot)+'</option>').join("");
- qe(pool.title,'<label>裝備部位 <select id="sites-equip-slot"><option value="">請選擇部位</option>'+options+'</select></label>',
- [{label:"返回",run:sitesCapsuleMenu},{label:"查看獎池",primary:true,run:()=>{
- const slot=document.getElementById("sites-equip-slot").value;
- if(!slots.includes(slot))return sitesEquipSlot();
- sitesCapsulePool({...pool,title:pool.title+"・"+(names[slot]||slot),back:sitesEquipSlot,groups:[{...gear,ids:gear.ids.filter(id=>Ae[id].slot===slot)}]})
- }}]);
- const select=document.getElementById("sites-equip-slot"),confirm=document.querySelector("#npc-options button:last-child");
- confirm.disabled=true;select.onchange=()=>{confirm.disabled=!slots.includes(select.value)}
+function sitesCapsuleFilters(base,slot="",tier=""){
+ const gear=base===sitesCapsulePools.items,group=base.groups[0],record=id=>gear?Ae[id]:Zt[id];
+ const part=id=>gear?record(id).slot:record(id).compound;
+ const names={weapon:"武器",shield:"盾牌",head_top:"頭上",head_mid:"頭中",head_low:"頭下",headgear:"頭部",armor:"鎧甲",garment:"披肩",shoes:"鞋子",acc:"飾品",accessory:"飾品"};
+ const choices=(items,value,label)=>'<option value="">不限</option>'+items.map(key=>'<option value="'+key+'"'+(String(key)===value?' selected':'')+'>'+ot(label(key))+'</option>').join("");
+ const html='<label>部位 <select id="sites-pool-slot">'+choices([...new Set(group.ids.map(part))],slot,k=>names[k]||k)+'</select></label> <label>階級 <select id="sites-pool-tier">'+choices([1,2,3,4,5],tier,k=>"T"+k)+'</select></label><p id="sites-pool-quote"></p>';
+ function quote(){
+ const ids=group.ids.filter(id=>!slot||part(id)===slot),groups=[];
+ function add(title,entries,weight,level){if(entries.length)groups.push({...group,title,ids:entries,weight,tier:level})}
+ if(!gear)add("卡片",ids.filter(id=>!tier||Zt[id].tier===Number(tier)),1,0);
+ else{
+ if(!tier||Number(tier)<=3)add("原生階級裝備",ids.filter(id=>!tier||En({itemId:id})===Number(tier)),87,0);
+ for(const level of [4,5])if(!tier||Number(tier)===level)add("T"+level+" 裝備",ids,level===4?10:3,level)
+ }
+ const cost=base.cost*(1+Number(!!slot)+Number(!!tier));
+ return {...base,title:[base.title,names[slot],tier&&"T"+tier].filter(Boolean).join("・"),cost,groups,back:()=>sitesCapsuleFilters(base,slot,tier)}
+ }
+ qe(base.title,html,[{label:"返回",run:sitesCapsuleMenu},{label:"查看獎池",primary:true,run:()=>{const p=quote();if(p.groups.length)sitesCapsulePool(p)}}]);
+ const slotEl=document.getElementById("sites-pool-slot"),tierEl=document.getElementById("sites-pool-tier");
+ function update(){slot=slotEl.value;tier=tierEl.value;const p=quote();document.querySelector("#npc-options button:last-child").disabled=!p.groups.length;
+ document.getElementById("sites-pool-quote").textContent=p.groups.length?"單抽 "+p.cost+" 點，十連抽 "+(10*p.cost)+" 點。":"此組條件沒有獎品，請調整條件。"}
+ slotEl.onchange=tierEl.onchange=update;update()
 }
 function sitesCapsulePool(pool){
  const balance=Pt().kafra;
- const list=pool.groups.map(group=>'<details><summary>'+group.title+'（'+group.ids.length+'種，'+(100/pool.groups.length)+'%）</summary><p>組內每種機率相同。</p><div style="max-height:12em;overflow:auto">'+group.ids.map(id=>ot(group.name(id))).join("、")+'</div></details>').join("");
+ const list=pool.groups.map(group=>'<details><summary>'+group.title+'（'+group.ids.length+'種，'+Math.round(100*group.weight/pool.groups.reduce((n,g)=>n+g.weight,0))+'%）</summary><p>組內每種機率相同。</p><div style="max-height:12em;overflow:auto">'+group.ids.map(id=>ot(group.name(id))).join("、")+'</div></details>').join("");
  const message="<p>持有 "+balance+" 點。單抽 "+pool.cost+" 點，十連抽 "+(10*pool.cost)+" 點。</p>"+list;
- const options=[{label:pool.back?"重選部位":"返回",run:pool.back||sitesCapsuleMenu}];let drawn=false;
+ const options=[{label:pool.back?"調整條件":"返回",run:pool.back||sitesCapsuleMenu}];let drawn=false;
  function draw(count){
    if(drawn)return;drawn=true;
    const account=Pt(),cost=count*pool.cost;
@@ -442,7 +452,7 @@ function sitesCapsulePool(pool){
    const saved=Pt();
    const ok=prizes.every(({group,id,uid})=>uid?saved.inventory.some(item=>item.uid===uid):saved[group.store][id]===account[group.store][id]);
    if(!ok||saved.kafra!==account.kafra)return qe("存檔失敗","請確認裝置儲存空間，再重新查看餘額。",[{label:"關閉"}]);
-   const rows=prizes.map(({group,id})=>'<li><img width="28" height="28" style="vertical-align:middle;object-fit:contain" alt="" src="'+group.image(id)+'"> '+ot(group.name(id))+' ×1</li>').join("");
+   const rows=prizes.map(({group,id})=>'<li><img width="28" height="28" style="vertical-align:middle;object-fit:contain" alt="" src="'+group.image(id)+'"> '+ot(group.name(id))+(group.tier?' T'+group.tier:'')+' ×1</li>').join("");
    qe(pool.title+(count===10?"・十連抽":""),'<p>獲得 '+count+' 件，扣除 '+cost+' 點，剩餘 '+saved.kafra+' 點。</p><ol style="max-height:45vh;overflow:auto">'+rows+'</ol>',[{label:"離開"},{label:"返回獎池",run:()=>sitesCapsulePool(pool)}])
  }
  if(balance>=pool.cost)options.push({label:"確認抽一次",primary:true,run:()=>draw(1)});
