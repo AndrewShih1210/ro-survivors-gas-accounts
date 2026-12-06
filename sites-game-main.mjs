@@ -210,7 +210,12 @@ function sitesMentor(id,gear=false){
  const choices=new Map(VE(c.job,load.learned).map(x=>[x.id,we[x.id].name]));
  for(const x of load.starts)if(we[x.skill])choices.set(x.skill,we[x.skill].name);
  for(const x of load.signatures)choices.set(x.id,x.name);
- const inputs=[];for(const [key,name] of choices){const label=el("label","");label.className="sites-skill-option";const art=new Image(32,32);art.src=re.icons.get(we[key].icon);art.alt="";const x=document.createElement("input");x.type="checkbox";x.value=key;x.checked=c.rebirth?.actives?c.rebirth.actives.includes(key):load.starts.some(s=>s.skill===key)||load.signatures.some(s=>s.id===key);label.append(x,art," "+name);inputs.push(x)}
+ const inputs=[];for(const [key,name] of choices){const label=el("label","");label.className="sites-skill-option";const art=new Image(32,32);art.src=re.icons.get(we[key].icon);art.alt="";const x=document.createElement("input");x.type="checkbox";x.value=key;x.checked=c.rebirth?.actives?c.rebirth.actives.includes(key):load.starts.some(s=>s.skill===key)||load.signatures.some(s=>s.id===key);const move=load.signatures.find(s=>s.id===key);
+ const info=document.createElement("span"),title=document.createElement("strong"),tags=document.createElement("small"),desc=document.createElement("span");
+ info.className="sites-loadout-info";title.textContent=name;tags.textContent=sitesActiveLabels[key]||"主動技能";
+ const definition=we[key],level=load.starts.find(s=>s.skill===key)?.rank||1;
+ desc.textContent=move?move.desc+" 基礎冷卻 "+move.cooldown+" 秒，射程 "+move.reach+"，最多 "+move.targets+" 個目標。":definition.desc(Math.min(level,definition.maxLevel||level),load.mods?.[key]||sc()).replace(/^【[^】]*】\s*/,"");
+ info.append(title,tags,desc);label.append(x,art,info);inputs.push(x)}
  btn("儲存出戰配置",()=>commit(now=>{const ids=inputs.filter(x=>x.checked).map(x=>x.value);if(load.signatures.some(x=>x.signature==="release"&&ids.includes(x.id)&&!ids.includes(x.requires))){msg.textContent="請同時勾選終結技的起手招式。";return false}now.rebirth={...now.rebirth,actives:ids};return true}));
  btn("恢復自動配置",()=>commit(now=>{if(now.rebirth)delete now.rebirth.actives;return true}));
  }
