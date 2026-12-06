@@ -234,9 +234,36 @@ function sitesMentor(id,gear=false){
  info.append(title,tags,desc);
  const reason=constraints(key);if(reason){const note=document.createElement("b");note.textContent=reason;info.append(note);x.disabled=!x.checked}
  label.append(x,art,info);inputs.push(x)}
+ const baseline=new Set(c.rebirth?.actives??inputs.filter(x=>x.checked).map(x=>x.value));
+ const preview=el("p","");preview.style.whiteSpace="pre-line";preview.setAttribute("aria-live","polite");
+ let previewing=false;
+ function showDiff(ids){
+ const names=list=>list.map(id=>choices.get(id)||id).join("、")||"無";
+ preview.textContent="尚未儲存\n換下："+names([...baseline].filter(id=>!ids.includes(id)))+"\n換上："+names(ids.filter(id=>!baseline.has(id)))+"\n保留："+names(ids.filter(id=>baseline.has(id)));
+ }
+ const auto=btn("主職＋支線一鍵配招",()=>{
+ const limit=Math.min(6,load.sitesSlotCount),selected=new Set(inputs.filter(x=>x.checked).map(x=>x.value));
+ const routes=[sitesThirdJob(c),sitesSide(c)];
+ const ready=new Map(load.signatures.filter(n=>!constraints(n.id)).map(n=>[n.id,n]));
+ const pairs=routes.map(route=>(route?.nodes||[]).filter(n=>n.signature==="release"&&ready.has(n.id)&&ready.has(n.requires)).map(n=>[n.requires,n.id]));
+ if(limit<4||pairs.some(group=>!group.length)){
+ previewing=false;preview.textContent=limit<4?"主職與支線各一組至少需要4格。":"請先解鎖主職與支線，並各學會一組可用的起手技和終結技。";return;
+ }
+ const retained=pair=>pair.filter(id=>selected.has(id)).length;
+ const strength=pair=>pair.reduce((sum,id)=>sum+ready.get(id).rank,0);
+ const compare=(a,b)=>retained(b)-retained(a)||strength(b)-strength(a);
+ pairs.forEach(group=>group.sort(compare));
+ const proposal=new Set([...pairs[0].shift(),...pairs[1].shift()]);
+ for(const pair of pairs.flat().sort(compare))if(proposal.size+2<=limit)pair.forEach(id=>proposal.add(id));
+ for(const id of selected)if(proposal.size<limit&&!ready.has(id)&&choices.has(id)&&!constraints(id))proposal.add(id);
+ for(const input of inputs)input.checked=proposal.has(input.value);
+ previewing=true;refresh();
+ });
+ status.after(auto,preview);
  const save=btn("儲存出戰配置",()=>commit(now=>{const ids=inputs.filter(x=>x.checked).map(x=>x.value);if(issues(ids).length)return false;now.rebirth={...now.rebirth,actives:ids};return true}));
  function refresh(){
  const ids=inputs.filter(x=>x.checked).map(x=>x.value),errors=issues(ids);
+ if(previewing)showDiff(ids);
  status.textContent="已選 "+ids.length+"／"+load.sitesSlotCount+" 格。"+errors.join("；");
  const hints=[];
  for(const route of [sitesThirdJob(c),sitesSide(c)].filter(Boolean)){
