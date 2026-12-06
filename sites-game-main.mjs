@@ -238,6 +238,13 @@ function sitesMentor(id,gear=false){
  function refresh(){
  const ids=inputs.filter(x=>x.checked).map(x=>x.value),errors=issues(ids);
  status.textContent="已選 "+ids.length+"／"+load.sitesSlotCount+" 格。"+errors.join("；");
+ const hints=[];
+ for(const route of [sitesThirdJob(c),sitesSide(c)].filter(Boolean)){
+ const pairs=route.nodes.filter(n=>n.signature==="release"&&load.signatures.some(s=>s.id===n.id)&&load.signatures.some(s=>s.id===n.requires));
+ if(pairs.length&&!pairs.some(n=>ids.includes(n.id)&&ids.includes(n.requires)))hints.push(route.name+"目前沒有完整出戰連招。可配："+pairs.map(n=>we[n.requires].name+" → "+n.name).join("、"));
+ }
+ if(hints.length)status.textContent+=" "+hints.join("；");
+
  save.disabled=errors.length>0;
  for(const input of inputs)input.disabled=!input.checked&&!!constraints(input.value);
  }
