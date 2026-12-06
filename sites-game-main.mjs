@@ -418,17 +418,23 @@ function sitesCapsuleMenu(){
 function sitesCapsulePool(pool){
  const balance=Pt().kafra;
  const list=pool.groups.map(group=>'<details><summary>'+group.title+'（'+group.ids.length+'種，'+(100/pool.groups.length)+'%）</summary><p>組內每種機率相同。</p><div style="max-height:12em;overflow:auto">'+group.ids.map(id=>ot(group.name(id))).join("、")+'</div></details>').join("");
- const message="<p>單抽 "+pool.cost+" 點，持有 "+balance+" 點。每抽獲得一件。</p>"+list;
+ const message="<p>持有 "+balance+" 點。單抽 "+pool.cost+" 點，十連抽 "+(10*pool.cost)+" 點。</p>"+list;
  const options=[{label:"返回",run:sitesCapsuleMenu}];let drawn=false;
- if(balance>=pool.cost)options.push({label:"確認抽一次",primary:true,run:()=>{
-   if(drawn)return;drawn=true;const account=Pt();if(account.kafra<pool.cost)return sitesCapsulePool(pool);
-   const {group,id,uid}=sitesCapsuleDraw(pool,account);account.kafra-=pool.cost;sitesCommit(account);
-   const saved=Pt(),ok=uid?saved.inventory.some(item=>item.uid===uid):saved[group.store][id]===account[group.store][id];
+ function draw(count){
+   if(drawn)return;drawn=true;
+   const account=Pt(),cost=count*pool.cost;
+   if(account.kafra<cost)return sitesCapsulePool(pool);
+   const prizes=Array.from({length:count},()=>sitesCapsuleDraw(pool,account));
+   account.kafra-=cost;sitesCommit(account);
+   const saved=Pt();
+   const ok=prizes.every(({group,id,uid})=>uid?saved.inventory.some(item=>item.uid===uid):saved[group.store][id]===account[group.store][id]);
    if(!ok||saved.kafra!==account.kafra)return qe("存檔失敗","請確認裝置儲存空間，再重新查看餘額。",[{label:"關閉"}]);
-   const receipt=uid?"已放入裝備背包":"持有 "+saved[group.store][id]+" 件";
-   qe(pool.title,'<p><img width="48" src="'+group.image(id)+'" alt=""> <b>'+ot(group.name(id))+'</b> ×1</p><p>'+receipt+'，剩餘 '+account.kafra+' 點。</p>', [{label:"離開"},{label:"返回獎池",run:()=>sitesCapsulePool(pool)}])
- }});
- qe(pool.title,message+(balance<pool.cost?"<p>還差 "+(pool.cost-balance)+" 點。</p>":""),options)
+   const rows=prizes.map(({group,id})=>'<li><img width="28" height="28" style="vertical-align:middle;object-fit:contain" alt="" src="'+group.image(id)+'"> '+ot(group.name(id))+' ×1</li>').join("");
+   qe(pool.title+(count===10?"・十連抽":""),'<p>獲得 '+count+' 件，扣除 '+cost+' 點，剩餘 '+saved.kafra+' 點。</p><ol style="max-height:45vh;overflow:auto">'+rows+'</ol>',[{label:"離開"},{label:"返回獎池",run:()=>sitesCapsulePool(pool)}])
+ }
+ if(balance>=pool.cost)options.push({label:"確認抽一次",primary:true,run:()=>draw(1)});
+ if(balance>=10*pool.cost)options.push({label:"確認十連抽",run:()=>draw(10)});
+ qe(pool.title,message+(balance<10*pool.cost?"<p>十連抽還差 "+(10*pool.cost-balance)+" 點。</p>":""),options)
 }
 function sitesCommit(account){Yo(account);window.roSaveAfterBattle?.()}
 async function PB(spec){
