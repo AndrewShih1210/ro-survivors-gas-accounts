@@ -1037,34 +1037,35 @@ function sitesTree(char,job){
    ranks[node.id]=Number.isInteger(value)?Math.min(node.maxRank,Math.max(0,value)):0;
  }
  const spent=Object.values(ranks).reduce((sum,rank)=>sum+rank,0);
- const points=7+Math.floor((char.level||1)/10)-spent;
- const available=node=>points>0 && ranks[node.id]<node.maxRank && (!node.requires||ranks[node.requires]>=2);
+ const points=7+(char.level||1)+Math.floor((char.level||1)/10)-spent;
+ const available=node=>points>0 && ranks[node.id]<node.maxRank && (!node.requires||ranks[node.requires]>=(node.need||2));
  return {ranks,points,available};
 }
 
-function sitesThirdMarkup(job,tree,branch){
- const pic=s=>'<img alt="" src="assets/icons/'+s.icon+'.png">';
- const rank=s=>tree.ranks[s.id];
- const schools=job.skills.map((root,index)=>{
-   const child=job.nodes.find(s=>s.requires===root.id);
-   const active=index===branch?" active":"";
-   const cast=job.nodes.find(s=>s.cast && s.requires===root.id);
-   const spent=rank(root)+rank(child)+rank(cast);
-   const open=rank(root)>=2?" on":"";
-   const tiles=[root,child,cast].map((s,row)=>{
-     const state=rank(s)>=s.maxRank?"maxed":rank(s)?"some":s.requires&&!open?"locked":tree.available(s)?"can":"";
-     const ability=s.cast&&we[s.cast];
-     const label=ability?ability.name:s.name;
-     const effect=ability?"主動 · 開場技能等級 "+(rank(s)||1):"被動 · "+({atk:"物攻",def:"物防",agi:"敏捷",matk:"魔攻"}[s.stat])+" +"+s.bonus+"／級";
-     const text=ot(label+" "+rank(s)+"/"+s.maxRank+" · "+effect+(row?" · 需要"+root.name+"2級":""));
-     const icon=ability?'<img alt="" src="'+re.icons.get(ability.icon)+'">':pic(s);
-     return '<button type="button" class="talent '+(ability?'learn ':'')+state+'" data-third="'+s.id+'" title="'+text+'" aria-label="'+text+'" style="left:'+(row===0?50:row===1?25:75)+'%;top:'+(row?75:25)+'%">'+icon+'<span class="rank">'+rank(s)+'/'+s.maxRank+'</span></button>';
-   }).join("");
-   const tab='<button class="tree-tab'+active+'" data-b="'+index+'">'+pic(root)+'<span>'+root.name+'</span><b>'+spent+'</b></button>';
-   const col='<div class="tree-col t'+index+active+'"><div class="tree-head">'+pic(root)+'<b>'+root.name+'</b><span class="pts">'+spent+'</span></div><div class="tree-desc">'+root.name+'達2級可解鎖被動專精與主動技「'+ot(we[cast.cast].name)+'」。</div><div class="tree-wrap"><div class="tree-board" style="height:116px"><div class="tier'+(open?' open':'')+'" style="top:50%;height:50%"><span>2</span></div><div class="arw v'+open+'" style="left:50%;top:25%;height:25%"></div><div class="arw h'+open+'" style="top:50%;left:25%;width:50%"></div>'+[25,75].map(x=>'<div class="arw v'+open+'" style="left:'+x+'%;top:50%;height:25%"></div><div class="arw-head'+open+'" style="left:'+x+'%;top:75%"></div>').join("")+tiles+'</div></div></div>';
-   return {tab,col};
- });
- return '<div class="tree-tabs">'+schools.map(x=>x.tab).join("")+'</div>'+schools.map(x=>x.col).join("");
+function sitesThirdMarkup(job,tree,selected){
+ const rank=node=>tree.ranks[node.id], label=node=>node.cast?we[node.cast].name:node.name;
+ const icon=node=>node.cast?re.icons.get(we[node.cast].icon):"assets/icons/"+node.icon+".png";
+ const image=node=>'<img alt="" src="'+icon(node)+'">';
+ const branches=job.skills.map((root,i)=>job.nodes.filter(node=>node.branch===i));
+ const tabs=branches.map((nodes,i)=>'<button class="tree-tab'+(i===selected?' active':'')+'" data-b="'+i+'">'+image(job.skills[i])+'<span>'+ot(job.skills[i].name)+'</span><b>'+nodes.reduce((n,s)=>n+rank(s),0)+'</b></button>').join("");
+ const nodes=branches[selected]||branches[0], root=nodes[0], byId=new Map(nodes.map(n=>[n.id,n]));
+ const x=n=>10+n.col*20,y=n=>(n.row+.5)*100/7;
+ const links=[],buttons=[];
+ for(const node of nodes){
+   const parent=byId.get(node.requires),need=node.need||2,locked=parent&&rank(parent)<need;
+   if(parent){
+    const middle=(y(node)+y(parent))/2,on=locked?"":" on";
+    const line=(kind,left,top,size)=>'<div class="arw '+kind+on+'" style="left:'+left+'%;top:'+top+'%;'+(kind==="h"?"width":"height")+':'+size+'%"></div>';
+    links.push(line("v",x(parent),y(parent),middle-y(parent)));
+    if(x(parent)!==x(node))links.push(line("h",Math.min(x(parent),x(node)),middle,Math.abs(x(parent)-x(node))));
+    links.push(line("v",x(node),middle,y(node)-middle),'<div class="arw-head'+on+'" style="left:'+x(node)+'%;top:'+y(node)+'%"></div>');
+   }
+   const effect=node.cast?"主動 · 開場技能":("被動 · "+({atk:"物攻",def:"物防",agi:"敏捷",matk:"魔攻"}[node.stat])+" +"+node.bonus+"／級");
+   const text=ot(label(node)+" "+rank(node)+"/"+node.maxRank+" · "+effect+(parent?" · 需要"+label(parent)+need+"級":""));
+   const state=rank(node)>=node.maxRank?"maxed":rank(node)?"some":locked?"locked":tree.available(node)?"can":"";
+   buttons.push('<button type="button" class="talent '+state+(node.cast?' learn':'')+'" data-third="'+node.id+'" aria-label="'+text+'" title="'+text+'" style="left:'+x(node)+'%;top:'+y(node)+'%">'+image(node)+'<span class="rank">'+rank(node)+'/'+node.maxRank+'</span></button>');
+ }
+ return '<div class="tree-tabs sites-tabs">'+tabs+'</div><div class="tree-col active sites-branch t'+root.branch+'"><div class="tree-head">'+image(root)+'<b>'+ot(root.name)+'</b><span class="pts">'+nodes.reduce((n,s)=>n+rank(s),0)+'</span></div><div class="tree-desc">學習'+ot(root.name)+'可解鎖被動專精與主動技能「'+ot(label(nodes.find(n=>n.cast)))+'」。</div><div class="tree-wrap"><div class="tree-board">'+links.join("")+buttons.join("")+'</div></div></div>';
 }
 function LG(a,e){Se("cp-back").textContent=e.backLabel??d("Cambiar personaje");let t=st(a),s=()=>{};const n=()=>{io(t),t=st(a)};let o=sitesThirdJob(t)?"@third":"";const i=()=>ao(t.job).includes(o)?o:t.job,r=()=>{Se("cp-title").textContent=`${t.name} · ${Ju(t)}`,Se("cp-level").textContent=`Base Lv ${t.level}`;const I=t.level>=kh,P=Zr(t.level);Se("cp-exp-fill").style.width=I?"100%":`${t.exp/P*100}%`,Se("cp-exp-text").textContent=I?d("Nivel máximo"):`${t.exp} / ${P} EXP`,Se("cp-job-level").textContent=`Job Lv ${vg(t)}`;const X=!!t.promotion,Z=!X&&t.jobLevel>=Wi(t.job),ae=xh(t.jobLevel);Se("cp-job-exp-fill").style.width=X?"0%":Z?"100%":`${t.jobExp/ae*100}%`,Se("cp-job-exp-text").textContent=X?"0 EXP":Z?d("Nivel máximo"):`${t.jobExp} / ${ae} EXP`;const pe=UP(t.job,t.jobLevel,t.talents,i());Se("cp-points").textContent=d(pe===1?"{n} punto de talento":"{n} puntos de talento",{n:pe}),Se("cp-points").classList.toggle("none",pe===0);const de=_r(t.level,t.stats);Se("cp-stat-points").textContent=d(de===1?"{n} punto de estado":"{n} puntos de estado",{n:de}),Se("cp-stat-points").classList.toggle("none",de===0)},l=I=>ea(I),c=I=>I.quality?ia(I.quality):"inherit",u=I=>ua.find(P=>P.id===I),h=I=>I?t.inventory.find(P=>P.uid===I):void 0,m=I=>Xo(I,t.job),f=I=>[...Ri(I),...I.cards.flatMap(P=>{var X;return P?((X=Zt[P])==null?void 0:X.bonuses)??[]:[]})],g=I=>I.length?`<ul class="bon-list">${wn(I).map(P=>`<li>${P}</li>`).join("")}</ul>`:"",y=(I,P=0)=>`<span class="gs">GS <b>${I}</b>${P?`<i class="${P>0?"up":"down"}">${P>0?"▲":"▼"}${Math.abs(P)}</i>`:""}</span>`,p=I=>{const P=kn(I),X=[P.atk?`+${P.atk} ATK`:"",P.matk?`+${P.matk} MATK`:"",P.def?`DEF ${Qe(P.def,1)}`:""].filter(Boolean);return X.length?`<div class="base-stats">${X.join(" · ")}</div>`:""},b=I=>{var P;return(I.quality?`${Ue[I.quality].name} · `:"")+((P=Ae[I.itemId])!=null&&P.starter?"":`Tier ${En(I)} · `)},v=I=>{const X=Ae[I.itemId]?kn(I):{atk:0,matk:0,def:0};return[...[X.atk?`+${X.atk} ATK`:"",X.matk?`+${X.matk} MATK`:"",X.def?`DEF ${Qe(X.def,1)}`:""].filter(Boolean),...wn(f(I))].slice(0,3).join(" · ")},x=(I,P="")=>I.cards.length?`<div class="card-slots${P?" click":""}"${P?` id="${P}" title="${d("Añadir cartas")}"`:""}>${I.cards.map(X=>X?`<div class="card-slot filled" title="${ot(jt(X))}"><img src="${Ca(X)}"></div>`:`<div class="card-slot" title="${d("Hueco libre")}">◇</div>`).join("")}</div>`:"",k=I=>t.inventory.some(P=>{var X;return P.isNew&&((X=Ae[P.itemId])==null?void 0:X.slot)===I&&Lo(t,P)&&Ao(t,Ae[P.itemId])&&!Jn(t,P.uid)}),M=I=>{const P=h(I);return P!=null&&P.isNew?(delete P.isNew,n(),!0):!1},E=`<span class="new-tag">${d("Nuevo")}</span>`,$=I=>{const P=h(t.equipped[I.id]),X=P?P.cards.filter(Boolean).length:0;return`<div class="equip-slot${Da===I.id?" sel":""}${P!=null&&P.quality?` q${P.quality}`:""}" data-slot="${I.id}">
       <div class="ico">${P?`<img src="${Ee(P.itemId)}">`:""}</div>
@@ -1138,7 +1139,7 @@ function LG(a,e){Se("cp-back").textContent=e.backLabel??d("Cambiar personaje");l
  Se("cp-spec-reset").classList.toggle("hidden",P||i()!==t.job||(_e(t.job).rank??1)<2||t.spec===void 0);
  I.querySelectorAll(".spec-btn").forEach(X=>{X.onclick=()=>D3(Number(X.dataset.spec)),X.scrollWidth>X.clientWidth&&(X.textContent=d("Especializarse"))}),N3(I),I.querySelectorAll(".tree-job").forEach(X=>{X.onclick=()=>{o=X.dataset.job,po(),r(),Uh()}}),I.querySelectorAll("[data-devjob]").forEach(X=>{X.onclick=()=>{const Z=X.dataset.devjob;Z==="@max"?t.jobLevel=Wi(t.job):Aw(t,Z==="@none"?null:Z),o="",n(),Vh="",Wh(),Ja()}}),I.querySelectorAll(".tree-tab").forEach(X=>{X.onclick=()=>{Hh=Number(X.dataset.b),po(),Uh()}}),I.querySelectorAll("[data-third]").forEach(button=>{
  const node=job.nodes.find(s=>s.id===button.dataset.third);
- const refund=tree.ranks[node.id]>0 && !job.nodes.some(s=>s.requires===node.id && tree.ranks[s.id]>0 && tree.ranks[node.id]<=2);
+ const refund=tree.ranks[node.id]>0 && !job.nodes.some(s=>s.requires===node.id && tree.ranks[s.id]>0 && tree.ranks[node.id]<=(s.need||2));
  const change=delta=>{
    if(delta>0?!tree.available(node):!refund)return;
    tree.ranks[node.id]+=delta;
