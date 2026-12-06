@@ -1609,7 +1609,7 @@ function LG(a,e){Se("cp-back").textContent=e.backLabel??d("Cambiar personaje");l
  tabs=tabs.replace("</div>",'<button class="ro-btn small tree-job'+(o===tag?' active':'')+'" data-job="'+tag+'">'+(tag==='@side'?'支線・':'')+route.name+' <b>'+spent+'/'+(spent+rt.points)+'</b></button></div>')}
  I.innerHTML=tabs+(third?sitesThirdMarkup(job,tree,Hh):(P?_G(t,Hh):FA(t,Hh,!1,i()))+IG(t));
  if(t.job==="ninja"||["shinkiro","shiranui"].includes(t.rebirth?.side)){
- const guide=document.createElement("button");guide.className="ro-btn small";guide.textContent="忍者系技能圖鑑";guide.onclick=()=>sitesNinjaGuide(t);I.querySelector(".tree-jobs")?.append(guide);
+ const guide=document.createElement("button");guide.className="ro-btn small";guide.textContent="忍者系技能圖鑑";guide.onclick=()=>sitesNinjaGuide(t);(I.querySelector(".tree-jobs")||I).prepend(guide);
  }
  if(o==="@side"){
  const native=sitesSideNative(t);
