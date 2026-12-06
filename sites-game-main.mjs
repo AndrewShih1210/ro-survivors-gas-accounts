@@ -224,6 +224,8 @@ function sitesMentor(id,gear=false){
  for(const move of load.signatures)if(move.signature==="release"&&ids.includes(move.id)&&!ids.includes(move.requires))errors.push(move.name+" 需要同時勾選 "+we[move.requires].name);
  return errors;
  }
+ const side=sitesSide(c),count=c.rebirth?.count||0;
+ el("p",side?"支線："+side.name+"。主職與支線、各分支的層數分開計算。":count<5?"支線尚未解鎖（轉生 "+count+"／5 次），目前只能使用主職連招。":"已達支線門檻，請向轉生導師選定支線職業。");
  const inputs=[];for(const [key,name] of choices){const label=el("label","");label.className="sites-skill-option";const art=new Image(32,32);art.src=re.icons.get(we[key].icon);art.alt="";const x=document.createElement("input");x.type="checkbox";x.value=key;x.checked=c.rebirth?.actives?c.rebirth.actives.includes(key):load.starts.some(s=>s.skill===key)||load.signatures.some(s=>s.id===key);const move=load.signatures.find(s=>s.id===key);
  const info=document.createElement("span"),title=document.createElement("strong"),tags=document.createElement("small"),desc=document.createElement("span");
  info.className="sites-loadout-info";title.textContent=name;tags.textContent=sitesActiveLabels[key]||"主動技能";
