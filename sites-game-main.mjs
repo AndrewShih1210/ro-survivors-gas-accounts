@@ -1619,7 +1619,8 @@ function LG(a,e){Se("cp-back").textContent=e.backLabel??d("Cambiar personaje");l
  const jobsBar=I.querySelector(".tree-jobs")||I;
  for(const j of ninjaStages){
  const tab=document.createElement("button");tab.className="ro-btn small tree-job"+(j===ninjaStage?" active":"");tab.dataset.job="@nj:"+j;
- tab.textContent=ninjaStageNames[j]+"修練";jobsBar.append(tab);
+ const spent=sitesNinjaData.jobs[j].reduce((n,k)=>n+(t.sitesTraining?.[k]||0),0);
+ tab.innerHTML=ninjaStageNames[j]+" <b>"+spent+"/"+(spent+sitesTrainingPoints(t))+"</b>";jobsBar.append(tab);
  tab.onclick=()=>{o=tab.dataset.job;po();r();Uh()};
  }
  if(ninjaStages.includes(ninjaStage)){
@@ -6001,13 +6002,28 @@ for(const [key,[shape,fx,summary]] of Object.entries(sitesNinjaNew)){
 }
 const ninjaStageNames={ninja:"忍者",kagerou:"影狼",oboro:"朧",shinkiro:"蜃氣樓",shiranui:"不知火"};
 function sitesDrawNinja(host,c,stage,change,show,hide){
- const keys=sitesNinjaData.jobs[stage],records=sitesNinjaData.records,depth=new Map(),pos=new Map(),levels=[];
+ const all=sitesNinjaData.jobs[stage],advanced=stage==="shinkiro"||stage==="shiranui",base=stage==="ninja";
+ const names=advanced?["詭影忍術","飛刀與風魔","元素忍砲"]:base?["飛刀投擲","體術與幻影","元素忍術"]:["暗器武術","幻術秘法","靈符忍術"];
+ const hints=advanced?["以詭影接近敵人，銜接噩夢攻擊。","設置飛刀地帶，以風魔飛鏢引爆。","累積靈氣，以元素砲與暗黑龍攻擊。"]:base?["強化飛刀、風魔飛鏢與投擲。","以隱匿、分身與體術銜接攻擊。","修習火、水、風屬性忍術。"]:["強化持刀、投擲與近身攻擊。","修習幻影與職業專屬秘術。","使用符咒、靈氣與忍術陣法。"];
+ function branch(k){
+ if(advanced)return /KUNAI|FUUMA|HITOU/.test(k)?1:/HOU|POU|CHARM|ANKOKU/.test(k)?2:0;
+ if(base)return /TOBIDOUGU|SYURIKEN|KUNAI|HUUMA|ZENYNAGE/.test(k)?0:/TATAMI|SHADOW|KASUMI|UTSUSEMI|KIRIKAGE|BUNSIN|ISSEN|NJ_NEN$/.test(k)?1:2;
+ return /KAHU_|HYOUHU|KAZEHU|DOHU|KAIHOU|ZENKAI|IZAYOI|MEIKYO/.test(k)?2:/^(KG_|OB_)|YAMIKUMO|ZANZOU|GENWAKU|KYOUGAKU|JYUSATSU/.test(k)?1:0;
+ }
+ const groups=names.map((_,i)=>all.filter(k=>branch(k)===i));
+ const tabs=document.createElement("div");tabs.className="tree-tabs";host.append(tabs);
+ const stages=host.dataset;const selected=stages.ninjaLastStage===stage?Number(stages.ninjaBranch||0):0;stages.ninjaLastStage=stage;stages.ninjaBranch=selected;
+ for(const [index,keys] of groups.entries()){
+ const records=sitesNinjaData.records,depth=new Map(),pos=new Map(),levels=[];
  function tier(k){if(depth.has(k))return depth.get(k);const parents=records[k].requires.filter(([p])=>keys.includes(p));
  const d=parents.length?1+Math.max(...parents.map(([p])=>tier(p))):0;depth.set(k,d);return d}
  for(const k of keys)(levels[tier(k)]??=[]).push(k);
- let row=0;for(const level of levels){level.forEach((k,i)=>pos.set(k,{x:10+(i%5)*20,y:row+Math.floor(i/5)}));row+=Math.ceil(level.length/5)}
- const panel=document.createElement("div");panel.className="tree-col sites-branch t0 active";panel.style.cssText="width:100%;grid-column:1/-1";
- panel.innerHTML='<div class="tree-head"><b>'+ninjaStageNames[stage]+'修練</b><span class="pts">'+keys.reduce((n,k)=>n+(c.sitesTraining?.[k]||0),0)+'</span></div><div class="tree-desc">點選技能加點，右鍵退點。跨職業的前置條件可在技能說明查看。</div><div class="tree-wrap"><div class="tree-board"></div></div>';
+ let row=0;for(const level of levels){level.forEach((k,i)=>pos.set(k,{x:level.length===1?50:15+(i%3)*35,y:row+Math.floor(i/3)}));row+=Math.ceil(level.length/3)}
+ const panel=document.createElement("div");panel.className="tree-col sites-branch t"+index+(index===selected?" active":"");
+ const icon='<img alt="" src="assets/icons/'+keys[0].toLowerCase()+'.png">',spent=keys.reduce((n,k)=>n+(c.sitesTraining?.[k]||0),0);
+ const tab=document.createElement("button");tab.className="tree-tab"+(index===selected?" active":"");tab.innerHTML=icon+"<span>"+names[index]+"</span><b>"+spent+"</b>";tabs.append(tab);
+ tab.onclick=()=>{stages.ninjaBranch=index;[...tabs.children].forEach((e,i)=>e.classList.toggle("active",i===index));host.querySelectorAll(".sites-branch").forEach((e,i)=>e.classList.toggle("active",i===index))};
+ panel.innerHTML='<div class="tree-head">'+icon+'<b>'+names[index]+'</b><span class="pts">'+keys.reduce((n,k)=>n+(c.sitesTraining?.[k]||0),0)+'</span></div><div class="tree-desc">'+hints[index]+'</div><div class="tree-wrap"><div class="tree-board"></div></div>';
  const board=panel.querySelector(".tree-board");board.style.height=row*68+"px";
  function line(cls,x,y,w,h,on){const el=document.createElement("div");el.className=cls+(on?" on":"");el.style.cssText="left:"+x+"%;top:"+y+"px;"+(w?"width:"+w+"%;":"")+(h?"height:"+h+"px;":"");board.append(el)}
  for(const k of keys){const p=pos.get(k),y=p.y*68+34;
@@ -6021,5 +6037,5 @@ function sitesDrawNinja(host,c,stage,change,show,hide){
  const tip="<b>"+ot(rec.name)+" "+badge.textContent+"</b><br>"+info.map(s=>ot(s)).join("<br>")+"<br>前置："+(rec.requires.map(([id,n])=>ot(records[id]?.name||id)+" Lv "+n).join("、")||"無");
  btn.onmouseenter=btn.onmousemove=e=>show(tip,e);btn.onmouseleave=hide;btn.onfocus=()=>btn.title=btn.getAttribute("aria-label")+" "+info.join(" ");
  btn.onclick=()=>change(k,1);btn.oncontextmenu=e=>{e.preventDefault();change(k,-1)};board.append(btn)}
- host.append(panel);
+ host.append(panel);}
 }
