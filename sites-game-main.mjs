@@ -1538,7 +1538,7 @@ function sitesThirdMarkup(job,tree,selected){
  }
  return '<div class="tree-col sites-branch t'+index+(index===selected?' active':'')+'"><div class="tree-head">'+image(root)+'<b>'+ot(root.name)+'</b><span class="pts">'+nodes.reduce((n,s)=>n+rank(s),0)+'</span></div><div class="tree-desc">學習'+ot(root.name)+'可解鎖被動專精與主動技能「'+ot(label(nodes.find(n=>n.cast)))+'」。</div><div class="tree-wrap"><div class="tree-board" style="height:'+(rows*58)+'px">'+links.join("")+buttons.join("")+'</div></div></div>';});return '<div class="tree-tabs">'+tabs+'</div>'+columns.join("");
 }
-function LG(a,e){Se("cp-back").textContent=e.backLabel??d("Cambiar personaje");let t=st(a),s=()=>{};const n=()=>{io(t),t=st(a)};let o=sitesThirdJob(t)?"@third":"";const i=()=>ao(t.job).includes(o)?o:t.job,r=()=>{Se("cp-title").textContent=`${t.name} · ${Ju(t)}`,Se("cp-level").textContent=`Base Lv ${t.level}`;const I=t.level>=kh,P=Zr(t.level);Se("cp-exp-fill").style.width=I?"100%":`${t.exp/P*100}%`,Se("cp-exp-text").textContent=I?d("Nivel máximo"):`${t.exp} / ${P} EXP`,Se("cp-job-level").textContent=`Job Lv ${vg(t)}`;const X=!!t.promotion,Z=!X&&t.jobLevel>=Wi(t.job),ae=xh(t.jobLevel);Se("cp-job-exp-fill").style.width=X?"0%":Z?"100%":`${t.jobExp/ae*100}%`,Se("cp-job-exp-text").textContent=X?"0 EXP":Z?d("Nivel máximo"):`${t.jobExp} / ${ae} EXP`;const pe=UP(t.job,t.jobLevel,t.talents,i());Se("cp-points").textContent=d(pe===1?"{n} punto de talento":"{n} puntos de talento",{n:pe}),Se("cp-points").classList.toggle("none",pe===0);const de=sitesPoints(t,t.stats);Se("cp-stat-points").textContent=d(de===1?"{n} punto de estado":"{n} puntos de estado",{n:de}),Se("cp-stat-points").classList.toggle("none",de===0)},l=I=>ea(I),c=I=>I.quality?ia(I.quality):"inherit",u=I=>ua.find(P=>P.id===I),h=I=>I?t.inventory.find(P=>P.uid===I):void 0,m=I=>Xo(I,t.job),f=I=>[...Ri(I),...I.cards.flatMap(P=>{var X;return P?((X=Zt[P])==null?void 0:X.bonuses)??[]:[]})],g=I=>I.length?`<ul class="bon-list">${wn(I).map(P=>`<li>${P}</li>`).join("")}</ul>`:"",y=(I,P=0)=>`<span class="gs">GS <b>${I}</b>${P?`<i class="${P>0?"up":"down"}">${P>0?"▲":"▼"}${Math.abs(P)}</i>`:""}</span>`,p=I=>{const P=kn(I),X=[P.atk?`+${P.atk} ATK`:"",P.matk?`+${P.matk} MATK`:"",P.def?`DEF ${Qe(P.def,1)}`:""].filter(Boolean);return X.length?`<div class="base-stats">${X.join(" · ")}</div>`:""},b=I=>{var P;return(I.quality?`${Ue[I.quality].name} · `:"")+((P=Ae[I.itemId])!=null&&P.starter?"":`Tier ${En(I)} · `)},v=I=>{const X=Ae[I.itemId]?kn(I):{atk:0,matk:0,def:0};return[...[X.atk?`+${X.atk} ATK`:"",X.matk?`+${X.matk} MATK`:"",X.def?`DEF ${Qe(X.def,1)}`:""].filter(Boolean),...wn(f(I))].slice(0,3).join(" · ")},x=(I,P="")=>I.cards.length?`<div class="card-slots${P?" click":""}"${P?` id="${P}" title="${d("Añadir cartas")}"`:""}>${I.cards.map(X=>X?`<div class="card-slot filled" title="${ot(jt(X))}"><img src="${Ca(X)}"></div>`:`<div class="card-slot" title="${d("Hueco libre")}">◇</div>`).join("")}</div>`:"",k=I=>t.inventory.some(P=>{var X;return P.isNew&&((X=Ae[P.itemId])==null?void 0:X.slot)===I&&Lo(t,P)&&Ao(t,Ae[P.itemId])&&!Jn(t,P.uid)}),M=I=>{const P=h(I);return P!=null&&P.isNew?(delete P.isNew,n(),!0):!1},E=`<span class="new-tag">${d("Nuevo")}</span>`,$=I=>{const P=h(t.equipped[I.id]),X=P?P.cards.filter(Boolean).length:0;return`<div class="equip-slot${Da===I.id?" sel":""}${P!=null&&P.quality?` q${P.quality}`:""}" data-slot="${I.id}">
+function LG(a,e){Se("cp-back").textContent=e.backLabel??d("Cambiar personaje");let t=st(a),s=()=>{};const n=()=>{io(t),t=st(a)};let o=t.job==="ninja"?"@nj:"+([t.thirdJob?.id,t.expandedJob,"ninja"].find(j=>sitesNinjaData.jobs[j])):sitesThirdJob(t)?"@third":"";const i=()=>ao(t.job).includes(o)?o:t.job,r=()=>{Se("cp-title").textContent=`${t.name} · ${Ju(t)}`,Se("cp-level").textContent=`Base Lv ${t.level}`;const I=t.level>=kh,P=Zr(t.level);Se("cp-exp-fill").style.width=I?"100%":`${t.exp/P*100}%`,Se("cp-exp-text").textContent=I?d("Nivel máximo"):`${t.exp} / ${P} EXP`,Se("cp-job-level").textContent=`Job Lv ${vg(t)}`;const X=!!t.promotion,Z=!X&&t.jobLevel>=Wi(t.job),ae=xh(t.jobLevel);Se("cp-job-exp-fill").style.width=X?"0%":Z?"100%":`${t.jobExp/ae*100}%`,Se("cp-job-exp-text").textContent=X?"0 EXP":Z?d("Nivel máximo"):`${t.jobExp} / ${ae} EXP`;const pe=UP(t.job,t.jobLevel,t.talents,i());Se("cp-points").textContent=d(pe===1?"{n} punto de talento":"{n} puntos de talento",{n:pe}),Se("cp-points").classList.toggle("none",pe===0);const de=sitesPoints(t,t.stats);Se("cp-stat-points").textContent=d(de===1?"{n} punto de estado":"{n} puntos de estado",{n:de}),Se("cp-stat-points").classList.toggle("none",de===0)},l=I=>ea(I),c=I=>I.quality?ia(I.quality):"inherit",u=I=>ua.find(P=>P.id===I),h=I=>I?t.inventory.find(P=>P.uid===I):void 0,m=I=>Xo(I,t.job),f=I=>[...Ri(I),...I.cards.flatMap(P=>{var X;return P?((X=Zt[P])==null?void 0:X.bonuses)??[]:[]})],g=I=>I.length?`<ul class="bon-list">${wn(I).map(P=>`<li>${P}</li>`).join("")}</ul>`:"",y=(I,P=0)=>`<span class="gs">GS <b>${I}</b>${P?`<i class="${P>0?"up":"down"}">${P>0?"▲":"▼"}${Math.abs(P)}</i>`:""}</span>`,p=I=>{const P=kn(I),X=[P.atk?`+${P.atk} ATK`:"",P.matk?`+${P.matk} MATK`:"",P.def?`DEF ${Qe(P.def,1)}`:""].filter(Boolean);return X.length?`<div class="base-stats">${X.join(" · ")}</div>`:""},b=I=>{var P;return(I.quality?`${Ue[I.quality].name} · `:"")+((P=Ae[I.itemId])!=null&&P.starter?"":`Tier ${En(I)} · `)},v=I=>{const X=Ae[I.itemId]?kn(I):{atk:0,matk:0,def:0};return[...[X.atk?`+${X.atk} ATK`:"",X.matk?`+${X.matk} MATK`:"",X.def?`DEF ${Qe(X.def,1)}`:""].filter(Boolean),...wn(f(I))].slice(0,3).join(" · ")},x=(I,P="")=>I.cards.length?`<div class="card-slots${P?" click":""}"${P?` id="${P}" title="${d("Añadir cartas")}"`:""}>${I.cards.map(X=>X?`<div class="card-slot filled" title="${ot(jt(X))}"><img src="${Ca(X)}"></div>`:`<div class="card-slot" title="${d("Hueco libre")}">◇</div>`).join("")}</div>`:"",k=I=>t.inventory.some(P=>{var X;return P.isNew&&((X=Ae[P.itemId])==null?void 0:X.slot)===I&&Lo(t,P)&&Ao(t,Ae[P.itemId])&&!Jn(t,P.uid)}),M=I=>{const P=h(I);return P!=null&&P.isNew?(delete P.isNew,n(),!0):!1},E=`<span class="new-tag">${d("Nuevo")}</span>`,$=I=>{const P=h(t.equipped[I.id]),X=P?P.cards.filter(Boolean).length:0;return`<div class="equip-slot${Da===I.id?" sel":""}${P!=null&&P.quality?` q${P.quality}`:""}" data-slot="${I.id}">
       <div class="ico">${P?`<img src="${Ee(P.itemId)}">`:""}</div>
       <div><span class="lbl">${I.name}${k(I.gear)?E:""}</span><span class="nm">${P?ot(l(P)):"—"}</span></div>
       ${P?`<span class="slot-side">${P.cards.length?`<span class="cards">${"◆".repeat(X)}${"◇".repeat(P.cards.length-X)}</span>`:""}<span class="slot-gs">${m(P)}</span></span>`:""}
@@ -1612,8 +1612,24 @@ function LG(a,e){Se("cp-back").textContent=e.backLabel??d("Cambiar personaje");l
  for(const [tag,route] of [["@third",sitesThirdJob(t)],["@side",sitesSide(t)]]){if(!route)continue;const rt=sitesTree(t,route);const spent=Object.values(rt.ranks).reduce((a,b)=>a+b,0);
  tabs=tabs.replace("</div>",'<button class="ro-btn small tree-job'+(o===tag?' active':'')+'" data-job="'+tag+'">'+(tag==='@side'?'支線・':'')+route.name+' <b>'+spent+'/'+(spent+rt.points)+'</b></button></div>')}
  I.innerHTML=tabs+(third?sitesThirdMarkup(job,tree,Hh):(P?_G(t,Hh):FA(t,Hh,!1,i()))+IG(t));
- if(t.job==="ninja"||["shinkiro","shiranui"].includes(t.rebirth?.side)){
- const guide=document.createElement("button");guide.className="ro-btn small";guide.textContent="忍者系技能圖鑑";guide.onclick=()=>sitesNinjaGuide(t);(I.querySelector(".tree-jobs")||I).prepend(guide);
+ const ninjaStages=Object.keys(sitesNinjaData.jobs).filter(j=>sitesNinjaData.jobs[j].some(k=>sitesTrainingAllowed(t,k))&&(
+ j==="ninja"||[t.expandedJob,t.thirdJob?.id,t.rebirth?.side].includes(j)||j==="kagerou"&&[t.thirdJob?.id,t.rebirth?.side].includes("shinkiro")||j==="oboro"&&[t.thirdJob?.id,t.rebirth?.side].includes("shiranui")));
+ const ninjaStage=o.startsWith("@nj:")?o.slice(4):null;
+ if(ninjaStages.includes(ninjaStage))I.innerHTML=tabs;
+ const jobsBar=I.querySelector(".tree-jobs")||I;
+ for(const j of ninjaStages){
+ const tab=document.createElement("button");tab.className="ro-btn small tree-job"+(j===ninjaStage?" active":"");tab.dataset.job="@nj:"+j;
+ tab.textContent=ninjaStageNames[j]+"修練";jobsBar.append(tab);
+ tab.onclick=()=>{o=tab.dataset.job;po();r();Uh()};
+ }
+ if(ninjaStages.includes(ninjaStage)){
+ I.querySelectorAll(".tree-job").forEach(x=>{x.classList.toggle("active",x.dataset.job===o);x.onclick=()=>{o=x.dataset.job;po();r();Uh()}});
+ Se("cp-reset").closest(".cp-reset-row").classList.add("hidden");
+ const points=Se("cp-points");points.textContent=sitesTrainingPoints(t)+" 修練點數";points.classList.remove("none");
+ sitesDrawNinja(I,t,ninjaStage,(key,delta)=>{const rank=t.sitesTraining?.[key]||0;
+ if(delta>0?!sitesTrainingReady(t,key):!rank||Object.entries(t.sitesTraining||{}).some(([id,v])=>v>0&&sitesNinjaData.records[id]?.requires.some(([p,r])=>p===key&&rank<=r)))return;
+ t.sitesTrainingPeak=Math.max(t.sitesTrainingPeak||0,t.level||1,t.rebirth?.peak||0);t.sitesTraining={...t.sitesTraining,[key]:rank+delta};
+ n();po();r();Uh();window.roSaveAfterBattle?.()},(html,event)=>showSkillTip(html,event),po);return;
  }
  if(o==="@side"){
  const native=sitesSideNative(t);
@@ -5982,4 +5998,28 @@ for(const [key,[shape,fx,summary]] of Object.entries(sitesNinjaNew)){
  w.update=(dt,b)=>{w.timer=Math.max(0,w.timer-dt);if(w.timer||b.player.dead)return;
  if(ninjaCast(w,b,key,shape,fx)){w.casts++;const cd=ninjaElements[fx]?1:shape==="buff"?9:shape==="field"?6:3.5;w.timer=w.cdTotal=cd/(1+w.up.cd)/(ninjaState(b).magic>b.time?1.2:1)}
  };return w;}};
+}
+const ninjaStageNames={ninja:"忍者",kagerou:"影狼",oboro:"朧",shinkiro:"蜃氣樓",shiranui:"不知火"};
+function sitesDrawNinja(host,c,stage,change,show,hide){
+ const keys=sitesNinjaData.jobs[stage],records=sitesNinjaData.records,depth=new Map(),pos=new Map(),levels=[];
+ function tier(k){if(depth.has(k))return depth.get(k);const parents=records[k].requires.filter(([p])=>keys.includes(p));
+ const d=parents.length?1+Math.max(...parents.map(([p])=>tier(p))):0;depth.set(k,d);return d}
+ for(const k of keys)(levels[tier(k)]??=[]).push(k);
+ let row=0;for(const level of levels){level.forEach((k,i)=>pos.set(k,{x:10+(i%5)*20,y:row+Math.floor(i/5)}));row+=Math.ceil(level.length/5)}
+ const panel=document.createElement("div");panel.className="tree-col sites-branch t0 active";panel.style.cssText="width:100%;grid-column:1/-1";
+ panel.innerHTML='<div class="tree-head"><b>'+ninjaStageNames[stage]+'修練</b><span class="pts">'+keys.reduce((n,k)=>n+(c.sitesTraining?.[k]||0),0)+'</span></div><div class="tree-desc">點選技能加點，右鍵退點。跨職業的前置條件可在技能說明查看。</div><div class="tree-wrap"><div class="tree-board"></div></div>';
+ const board=panel.querySelector(".tree-board");board.style.height=row*68+"px";
+ function line(cls,x,y,w,h,on){const el=document.createElement("div");el.className=cls+(on?" on":"");el.style.cssText="left:"+x+"%;top:"+y+"px;"+(w?"width:"+w+"%;":"")+(h?"height:"+h+"px;":"");board.append(el)}
+ for(const k of keys){const p=pos.get(k),y=p.y*68+34;
+ for(const [parent,need] of records[k].requires){const q=pos.get(parent);if(!q)continue;const start=q.y*68+34,mid=y-34,on=(c.sitesTraining?.[parent]||0)>=need;
+ line("arw v",q.x,start,0,mid-start,on);if(p.x!==q.x)line("arw h",Math.min(q.x,p.x),mid,Math.abs(q.x-p.x),0,on);line("arw v",p.x,mid,0,y-mid,on);line("arw-head",p.x,y,0,0,on)}}
+ for(const k of keys){const rec=records[k],rank=c.sitesTraining?.[k]||0,p=pos.get(k),info=sitesNinjaTraining[k]||[],available=sitesTrainingReady(c,k);
+ const btn=document.createElement("button");btn.type="button";btn.className="talent "+(rank===rec.level?"maxed":rank?"some":available?"can":"locked")+(sitesNinjaNative[k]?" learn":"");btn.dataset.ninja=k;
+ btn.style.cssText="left:"+p.x+"%;top:"+(p.y*68+34)+"px";btn.setAttribute("aria-label",rec.name+" "+rank+"/"+rec.level);
+ const img=new Image();img.alt="";img.src=k==="NJ_HYOUSYOURAKU"?sitesNinjaData.ice:"assets/icons/"+k.toLowerCase()+".png";
+ const badge=document.createElement("span");badge.className="rank";badge.textContent=rank+"/"+rec.level;btn.append(img,badge);
+ const tip="<b>"+ot(rec.name)+" "+badge.textContent+"</b><br>"+info.map(s=>ot(s)).join("<br>")+"<br>前置："+(rec.requires.map(([id,n])=>ot(records[id]?.name||id)+" Lv "+n).join("、")||"無");
+ btn.onmouseenter=btn.onmousemove=e=>show(tip,e);btn.onmouseleave=hide;btn.onfocus=()=>btn.title=btn.getAttribute("aria-label")+" "+info.join(" ");
+ btn.onclick=()=>change(k,1);btn.oncontextmenu=e=>{e.preventDefault();change(k,-1)};board.append(btn)}
+ host.append(panel);
 }
