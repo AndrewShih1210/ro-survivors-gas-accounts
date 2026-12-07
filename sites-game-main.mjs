@@ -1616,7 +1616,8 @@ function LG(a,e){Se("cp-back").textContent=e.backLabel??d("Cambiar personaje");l
  j==="ninja"||[t.expandedJob,t.thirdJob?.id,t.rebirth?.side].includes(j)||j==="kagerou"&&[t.thirdJob?.id,t.rebirth?.side].includes("shinkiro")||j==="oboro"&&[t.thirdJob?.id,t.rebirth?.side].includes("shiranui")));
  const ninjaStage=o.startsWith("@nj:")?o.slice(4):null;
  if(ninjaStages.includes(ninjaStage))I.innerHTML=tabs;
- const jobsBar=I.querySelector(".tree-jobs")||I;
+ let jobsBar=I.querySelector(".tree-jobs");
+ if(!jobsBar&&ninjaStages.length){jobsBar=document.createElement("div");jobsBar.className="tree-jobs";jobsBar.style.gridColumn="1/-1";I.prepend(jobsBar)}
  for(const j of ninjaStages){
  const tab=document.createElement("button");tab.className="ro-btn small tree-job"+(j===ninjaStage?" active":"");tab.dataset.job="@nj:"+j;
  const spent=sitesNinjaData.jobs[j].reduce((n,k)=>n+(t.sitesTraining?.[k]||0),0);
